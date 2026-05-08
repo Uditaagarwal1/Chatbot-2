@@ -1,0 +1,26 @@
+# Climate Academy Chatbot — Python dependencies
+# Install: pip install -r requirements.txt
+
+# Web framework
+flask>=3.0
+flask-cors>=4.0
+gunicorn>=21.0
+gevent>=23.0
+
+# HTML parsing (for ingestion of HTML book)
+beautifulsoup4>=4.12
+lxml>=5.0          # faster HTML parser for BeautifulSoup
+
+# Embeddings (free, runs on CPU — no API key needed)
+sentence-transformers>=2.7
+faiss-cpu>=1.7
+
+# LLM providers (choose one — all have free tiers)
+groq>=0.9              # Groq: Llama 3, free 14,400 req/day
+google-generativeai>=0.7   # Gemini 1.5 Flash, free 60 req/min
+
+# Utilities
+python-dotenv>=1.0     # reads .env file for API keys
+numpy>=1.26
+requests>=2.31         # for Ollama HTTP calls
+redis>=5.0            # shared rate limits + queue counters across workers
