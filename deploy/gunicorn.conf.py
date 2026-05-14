@@ -1,0 +1,9 @@
+bind = "127.0.0.1:5000"
+workers = 4
+worker_class = "gevent"
+timeout = 600
+graceful_timeout = 30
+keepalive = 5
+accesslog = "-"
+errorlog = "-"
+loglevel = "info"

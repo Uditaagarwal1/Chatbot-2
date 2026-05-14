@@ -1,0 +1,16 @@
+[Unit]
+Description=Climate Academy Chatbot Gunicorn Service
+After=network.target redis.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/chatbot
+EnvironmentFile=/opt/chatbot/.env
+Environment=PYTHONPATH=/opt/chatbot/src
+ExecStart=/opt/chatbot/.venv/bin/gunicorn wsgi:app -c /opt/chatbot/deploy/gunicorn.conf.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
