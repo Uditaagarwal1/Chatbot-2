@@ -40,15 +40,18 @@ def stream_gemini(prompt: str, language: str, _: Settings) -> Iterator[str]:
 def stream_ollama(prompt: str, language: str, settings: Settings) -> Iterator[str]:
     payload = {
         "model": settings.ollama_model,
-        "prompt": f"Reply in {language}.\n\n{prompt}",
+        "messages": [{"role": "user", "content": f"Reply in {language}.\n\n{prompt}"}],
         "stream": True,
     }
-    with requests.post(f"{settings.ollama_base_url}/api/generate", json=payload, stream=True, timeout=300) as r:
+    with requests.post(f"{settings.ollama_base_url}/api/chat", json=payload, stream=True, timeout=300) as r:
         r.raise_for_status()
         for line in r.iter_lines():
             if line:
                 chunk = json.loads(line)
-                yield chunk.get("response", "")
+                message = chunk.get("message", {})
+                token = message.get("content", "")
+                if token:
+                    yield token
 
 
 LLM_ADAPTERS = {

@@ -1,5 +1,3 @@
-import uuid
-
 from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, request, send_from_directory, stream_with_context
 from flask_cors import CORS
@@ -94,10 +92,7 @@ def create_app() -> Flask:
             capacity.release_slot()
             return jsonify({"error": f"Unknown LLM_PROVIDER: {settings.llm_provider}"}), 500
 
-        request_id = str(uuid.uuid4())
-
         def generate():
-            del request_id
             try:
                 for token in adapter(prompt, language, settings):
                     yield f"data: {token}\n\n"

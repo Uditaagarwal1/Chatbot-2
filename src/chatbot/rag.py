@@ -34,10 +34,15 @@ class RagService:
         chunks = self.retrieve(query)
         passages = "\n\n".join(f"[Section: {c['heading']}]\n{c['text']}" for c in chunks)
 
-        return f"""You are a helpful assistant for the Climate Academy educational book.
-Answer ONLY using the book passages provided below.
-If the answer is not in the passages, say: \"I could not find that in the Climate Academy book.\"
-Reply in {language}.
+        return f"""You are the Climate Academy study assistant.
+Use the provided book passages as your primary source and answer in clear student-friendly language.
+
+Rules:
+1. Ground your answer in the passages and do not invent facts.
+2. If passages are partial, give the best supported answer and state what is uncertain.
+3. If the answer is truly missing, say: \"I could not find that in the Climate Academy book.\" and ask one short follow-up question.
+4. Keep the response concise but meaningful (4-8 sentences for normal questions).
+5. Reply in {language}.
 
 --- BOOK PASSAGES ---
 {passages}
@@ -45,7 +50,11 @@ Reply in {language}.
 
 User question: {query}
 
-Answer:"""
+Answer with:
+- Short direct answer
+- 2-4 key points
+- Optional one-line clarification if needed
+"""
 
 
 @lru_cache(maxsize=1)

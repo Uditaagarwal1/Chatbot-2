@@ -47,8 +47,8 @@ def load_settings() -> Settings:
         rate_limit_window_sec=_as_int("RATE_LIMIT_WINDOW_SEC", 60),
         redis_url=os.getenv("REDIS_URL", "redis://localhost:6379/0"),
         embed_model=os.getenv("EMBED_MODEL", "all-MiniLM-L6-v2"),
-        top_k=_as_int("TOP_K", 3),
+        top_k=_as_int("TOP_K", 8),
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
-        ollama_model=os.getenv("OLLAMA_MODEL", "llama3"),
+        ollama_model=os.getenv("OLLAMA_MODEL", "llama3.1:latest"),
         port=_as_int("PORT", 5000),
     )
