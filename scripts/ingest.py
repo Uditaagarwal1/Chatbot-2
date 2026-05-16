@@ -1,6 +1,7 @@
 """One-time ingestion script for building FAISS index files from an HTML source."""
 
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,18 @@ from sentence_transformers import SentenceTransformer
 EMBED_MODEL = "all-MiniLM-L6-v2"
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 50
+
+
+def _load_external_sectioning_module(module_path: str):
+    path = Path(module_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Sectioning module not found: {path}")
+    spec = importlib.util.spec_from_file_location("external_html_sectioning", str(path))
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load module spec from: {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def load_html_book(html_path: str) -> list[dict]:
@@ -38,6 +51,32 @@ def load_html_book(html_path: str) -> list[dict]:
 
     print(f"Parsed {len(sections)} sections")
     return sections
+
+
+def load_chunks_from_sectioning_module(html_path: str, module_path: str) -> list[dict]:
+    module = _load_external_sectioning_module(module_path)
+    parse_fn = getattr(module, "parse_html_to_paragraph_chunks", None)
+    if parse_fn is None:
+        raise AttributeError("parse_html_to_paragraph_chunks not found in sectioning module")
+
+    para_chunks = parse_fn(html_path)
+    chunks = []
+    for i, pc in enumerate(para_chunks):
+        section_number = getattr(pc, "section_number", "")
+        section_title = getattr(pc, "section_title", "") or "Untitled"
+        heading = f"{section_number} {section_title}".strip()
+        chunks.append(
+            {
+                "chunk_id": getattr(pc, "chunk_id", f"p-{i}"),
+                "anchor_id": getattr(pc, "anchor_id", ""),
+                "section_number": section_number,
+                "section_title": section_title,
+                "heading": heading,
+                "text": getattr(pc, "document", ""),
+            }
+        )
+    print(f"Parsed {len(chunks)} paragraph chunks via sectioning module")
+    return chunks
 
 
 def chunk_sections(sections: list[dict], chunk_size: int, overlap: int) -> list[dict]:
@@ -85,10 +124,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--html", required=True, help="Path to source HTML")
     parser.add_argument("--out", default="index/", help="Output folder for index files")
+    parser.add_argument(
+        "--sectioning-module",
+        default="D:\\html_sectioning.py",
+        help="Path to html sectioning module with parse_html_to_paragraph_chunks",
+    )
     args = parser.parse_args()
 
-    sections = load_html_book(args.html)
-    chunks = chunk_sections(sections, CHUNK_SIZE, CHUNK_OVERLAP)
+    chunks = []
+    try:
+        chunks = load_chunks_from_sectioning_module(args.html, args.sectioning_module)
+    except Exception as exc:
+        print(f"Sectioning module unavailable, falling back to legacy chunking: {exc}")
+        sections = load_html_book(args.html)
+        chunks = chunk_sections(sections, CHUNK_SIZE, CHUNK_OVERLAP)
+
     build_index(chunks, args.out)
     print("Ingestion complete")
 
