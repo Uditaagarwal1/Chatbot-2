@@ -67,6 +67,14 @@ sudo systemctl restart nginx
 - `GET /health` includes Redis status.
 - `GET /capacity` shows active/queue counts and limits.
 - `POST /chat` streams SSE with admission + rate limiting.
+- `POST /chat/jobs` queues a Celery chat job.
+- `GET /chat/jobs/<job_id>` returns queued job status/result.
+
+Run a Celery worker when using queued jobs:
+
+```bash
+celery -A chatbot.celery_app.celery_app worker --loglevel=info --concurrency=2
+```
 
 ## 7) Tuning suggestions
 

@@ -24,6 +24,12 @@ python scripts/ingest.py --html data/climate_academy.html --out index
 gunicorn wsgi:app -c deploy/gunicorn.conf.py
 ```
 
+Optional async worker for queued chat jobs:
+
+```bash
+celery -A chatbot.celery_app.celery_app worker --loglevel=info --concurrency=2
+```
+
 ## Production (Linux server)
 
 1. Install runtime packages:

@@ -24,3 +24,4 @@ python-dotenv>=1.0     # reads .env file for API keys
 numpy>=1.26
 requests>=2.31         # for Ollama HTTP calls
 redis>=5.0            # shared rate limits + queue counters across workers
+celery>=5.4           # background job queue for async chat requests

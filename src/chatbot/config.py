@@ -29,6 +29,9 @@ class Settings:
     top_k: int
     ollama_base_url: str
     ollama_model: str
+    celery_broker_url: str
+    celery_result_backend: str
+    celery_task_timeout_sec: int
     port: int
 
 
@@ -50,5 +53,8 @@ def load_settings() -> Settings:
         top_k=_as_int("TOP_K", 8),
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
         ollama_model=os.getenv("OLLAMA_MODEL", "llama3.1:latest"),
+        celery_broker_url=os.getenv("CELERY_BROKER_URL") or os.getenv("REDIS_URL", "redis://localhost:6379/0"),
+        celery_result_backend=os.getenv("CELERY_RESULT_BACKEND") or os.getenv("REDIS_URL", "redis://localhost:6379/0"),
+        celery_task_timeout_sec=_as_int("CELERY_TASK_TIMEOUT_SEC", 600),
         port=_as_int("PORT", 5000),
     )

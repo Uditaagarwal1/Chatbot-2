@@ -3,9 +3,11 @@ from flask import Flask, Response, jsonify, request, send_from_directory, stream
 from flask_cors import CORS
 
 from .capacity import CapacityManager
+from .celery_app import celery_app
 from .config import load_settings
 from .llm import LLM_ADAPTERS
 from .rag import get_rag_service
+from .tasks import generate_answer
 
 
 def _client_id() -> str:
@@ -106,5 +108,35 @@ def create_app() -> Flask:
             mimetype="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
+
+    @app.route("/chat/jobs", methods=["POST"])
+    def create_chat_job():
+        body = request.get_json(silent=True)
+        if not body:
+            return jsonify({"error": "Request body must be JSON"}), 400
+
+        query = (body.get("query") or "").strip()
+        language = (body.get("language") or "English").strip()
+        if not query:
+            return jsonify({"error": "query is required"}), 400
+
+        client_id = _client_id()
+        if not capacity.check_rate_limit(client_id):
+            return jsonify({"error": "rate_limited", "message": f"Max {settings.rate_limit_rpm} requests per minute."}), 429
+
+        task = generate_answer.delay(query, language)
+        return jsonify({"job_id": task.id, "status": "queued"}), 202
+
+    @app.route("/chat/jobs/<job_id>", methods=["GET"])
+    def get_chat_job(job_id: str):
+        result = celery_app.AsyncResult(job_id)
+        payload = {"job_id": job_id, "status": result.state.lower()}
+
+        if result.successful():
+            payload.update(result.result)
+        elif result.failed():
+            payload["error"] = str(result.result)
+
+        return jsonify(payload)
 
     return app
