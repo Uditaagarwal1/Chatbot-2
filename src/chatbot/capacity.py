@@ -96,7 +96,9 @@ class CapacityManager:
 
     def acquire_slot(self) -> tuple[bool, str]:
         if not self.enabled:
-            return False, "redis_unavailable"
+            # Local development fallback: allow chat requests when Redis
+            # is unavailable instead of hard-failing with 503.
+            return True, "local_no_redis"
 
         queue_key = "chatbot:queue_count"
         active_key = "chatbot:active_count"

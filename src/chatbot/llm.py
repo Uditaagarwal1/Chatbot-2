@@ -38,20 +38,38 @@ def stream_gemini(prompt: str, language: str, _: Settings) -> Iterator[str]:
 
 
 def stream_ollama(prompt: str, language: str, settings: Settings) -> Iterator[str]:
-    payload = {
-        "model": settings.ollama_model,
-        "messages": [{"role": "user", "content": f"Reply in {language}.\n\n{prompt}"}],
-        "stream": True,
-    }
-    with requests.post(f"{settings.ollama_base_url}/api/chat", json=payload, stream=True, timeout=300) as r:
-        r.raise_for_status()
-        for line in r.iter_lines():
-            if line:
-                chunk = json.loads(line)
-                message = chunk.get("message", {})
-                token = message.get("content", "")
-                if token:
-                    yield token
+    def _stream(chat_prompt: str) -> Iterator[str]:
+        payload = {
+            "model": settings.ollama_model,
+            "messages": [{"role": "user", "content": f"Reply in {language}.\n\n{chat_prompt}"}],
+            "stream": True,
+        }
+        with requests.post(f"{settings.ollama_base_url}/api/chat", json=payload, stream=True, timeout=300) as r:
+            try:
+                r.raise_for_status()
+            except requests.HTTPError as exc:
+                details = r.text.strip() if r.text else str(exc)
+                raise RuntimeError(f"Ollama error: {details}") from exc
+
+            for line in r.iter_lines():
+                if line:
+                    chunk = json.loads(line)
+                    message = chunk.get("message", {})
+                    token = message.get("content", "")
+                    if token:
+                        yield token
+
+    try:
+        yield from _stream(prompt)
+    except RuntimeError as first_error:
+        # Retry once with a shorter prompt in case Ollama rejects a large context.
+        shortened_prompt = prompt[-12000:]
+        if shortened_prompt == prompt:
+            raise
+        try:
+            yield from _stream(shortened_prompt)
+        except RuntimeError:
+            raise first_error
 
 
 LLM_ADAPTERS = {
