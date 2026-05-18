@@ -1,0 +1,16 @@
+[Unit]
+Description=Climate Academy Chatbot Celery Worker
+After=network.target redis.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/chatbot
+EnvironmentFile=/opt/chatbot/.env
+Environment=PYTHONPATH=/opt/chatbot/src
+ExecStart=/opt/chatbot/.venv/bin/python -m chatbot.celery_worker
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

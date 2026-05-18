@@ -48,10 +48,12 @@ python scripts/ingest.py --html data/climate_academy.html --out index
 
 ```bash
 sudo cp deploy/chatbot.service /etc/systemd/system/chatbot.service
+sudo cp deploy/chatbot-celery.service /etc/systemd/system/chatbot-celery.service
 sudo systemctl daemon-reload
-sudo systemctl enable redis-server chatbot
-sudo systemctl start redis-server chatbot
+sudo systemctl enable redis-server chatbot chatbot-celery
+sudo systemctl start redis-server chatbot chatbot-celery
 sudo systemctl status chatbot
+sudo systemctl status chatbot-celery
 ```
 
 ## 5) Run Nginx reverse proxy
@@ -73,7 +75,7 @@ sudo systemctl restart nginx
 Run a Celery worker when using queued jobs:
 
 ```bash
-celery -A chatbot.celery_app.celery_app worker --loglevel=info --concurrency=2
+PYTHONPATH=src python -m chatbot.celery_worker
 ```
 
 ## 7) Tuning suggestions

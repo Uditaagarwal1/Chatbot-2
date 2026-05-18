@@ -32,6 +32,9 @@ class Settings:
     celery_broker_url: str
     celery_result_backend: str
     celery_task_timeout_sec: int
+    celery_worker_concurrency: int
+    celery_worker_pool: str
+    celery_worker_loglevel: str
     port: int
 
 
@@ -56,5 +59,8 @@ def load_settings() -> Settings:
         celery_broker_url=os.getenv("CELERY_BROKER_URL") or os.getenv("REDIS_URL", "redis://localhost:6379/0"),
         celery_result_backend=os.getenv("CELERY_RESULT_BACKEND") or os.getenv("REDIS_URL", "redis://localhost:6379/0"),
         celery_task_timeout_sec=_as_int("CELERY_TASK_TIMEOUT_SEC", 600),
+        celery_worker_concurrency=_as_int("CELERY_WORKER_CONCURRENCY", 2),
+        celery_worker_pool=os.getenv("CELERY_WORKER_POOL", "solo").strip().lower(),
+        celery_worker_loglevel=os.getenv("CELERY_WORKER_LOGLEVEL", "info").strip().lower(),
         port=_as_int("PORT", 5000),
     )

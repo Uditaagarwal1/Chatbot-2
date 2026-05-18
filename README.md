@@ -12,6 +12,7 @@
 - `wsgi.py` Gunicorn entrypoint
 - `deploy/gunicorn.conf.py` Gunicorn production config
 - `deploy/chatbot.service` systemd service template
+- `deploy/chatbot-celery.service` optional Celery worker systemd template
 
 ## Quick run (without Docker)
 
@@ -27,7 +28,7 @@ gunicorn wsgi:app -c deploy/gunicorn.conf.py
 Optional async worker for queued chat jobs:
 
 ```bash
-celery -A chatbot.celery_app.celery_app worker --loglevel=info --concurrency=2
+PYTHONPATH=src python -m chatbot.celery_worker
 ```
 
 ## Production (Linux server)
@@ -63,10 +64,14 @@ sudo systemctl start redis-server
 
 ```bash
 sudo cp deploy/chatbot.service /etc/systemd/system/chatbot.service
+sudo cp deploy/chatbot-celery.service /etc/systemd/system/chatbot-celery.service
 sudo systemctl daemon-reload
 sudo systemctl enable chatbot
 sudo systemctl start chatbot
+sudo systemctl enable chatbot-celery
+sudo systemctl start chatbot-celery
 sudo systemctl status chatbot
+sudo systemctl status chatbot-celery
 ```
 
 5. Install Nginx config:
