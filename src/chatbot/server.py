@@ -10,7 +10,7 @@ from .rag import get_rag_service
 from .tasks import generate_answer
 
 
-def _client_id() -> str:
+def _client_id() -> str:# it stores the user ip address
     xff = request.headers.get("X-Forwarded-For", "")
     if xff:
         return xff.split(",")[0].strip()
@@ -18,7 +18,6 @@ def _client_id() -> str:
 
 
 def create_app() -> Flask:
-    load_dotenv()
     settings = load_settings()
 
     app = Flask(__name__, static_folder=str(settings.static_dir))
